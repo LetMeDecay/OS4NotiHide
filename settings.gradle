@@ -1,1 +1,27 @@
+pluginManagement {
+    repositories {
+        maven { url 'https://maven.aliyun.com/repository/google/' }
+        maven { url 'https://mirrors.huaweicloud.com/repository/maven/' }
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        mavenLocal {
+            content {
+                includeGroup("io.github.libxposed")
+            }
+        }
+        maven { url 'https://maven.aliyun.com/repository/google/' }
+        maven { url 'https://mirrors.huaweicloud.com/repository/maven/' }
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "OS4NotiHide"
 include ':app'

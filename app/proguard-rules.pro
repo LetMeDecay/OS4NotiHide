@@ -1,24 +1,16 @@
--verbose
-
-# Xposed
+# libxposed API 101 (Vector / Xposed 2.0)
 -adaptresourcefilecontents META-INF/xposed/java_init.list
 -keepattributes RuntimeVisibleAnnotations
--keep,allowoptimization,allowobfuscation public class * extends io.github.libxposed.api.XposedModule {
+-keep public class * extends io.github.libxposed.api.XposedModule {
     public <init>(...);
     public void onModuleLoaded(...);
     public void onPackageReady(...);
-    public void onSystemServerStarting(...);
+    private android.content.SharedPreferences remotePrefs;
+    private android.content.SharedPreferences$OnSharedPreferenceChangeListener prefListener;
 }
 
--keepnames class name.monwf.customiuizer.GateWayLauncher
+# Keep manifest components
+-keepnames class com.hidenoti.os4notihide.ui.MainActivity
 
-# Obfuscation
--repackageclasses
--allowaccessmodification
-
-#-dontwarn android.app.ActivityTaskManager$RootTaskInfo, android.util.Singleton
+-dontwarn io.github.libxposed.annotation.**
 -dontwarn kotlin.jvm.internal.SourceDebugExtension
--dontwarn android.**
--dontwarn android.view.**
--dontwarn miui.**
-# -dontnote **

@@ -1,112 +1,87 @@
-apply plugin: 'com.android.application'
+plugins {
+    id 'com.android.application'
+}
 
-//def acraVersion = '5.7.0'
-def keystorePropertiesFile = rootProject.file("../keystore.properties")
+def keystorePropertiesFile = rootProject.file('../keystore.properties')
+def hasReleaseKeystore = keystorePropertiesFile.exists()
 def keystoreProperties = new Properties()
-keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-def sFile = file(keystoreProperties['storeFile'])
-def sPassword = keystoreProperties['storePassword']
-def kAlias = keystoreProperties['keyAlias']
-def kPassword = keystoreProperties['keyPassword']
-def lastVersion = 75
-def lastVersionName = "25.09.25"
+if (hasReleaseKeystore) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
 
 android {
-    namespace "name.monwf.customiuizer"
+    namespace 'com.hidenoti.os4notihide'
+    compileSdk 36
+
     signingConfigs {
-        v2 {
-            storeFile sFile
-            storePassword sPassword
-            keyAlias kAlias
-            keyPassword kPassword
-            v1SigningEnabled false
-            v2SigningEnabled true
+        if (hasReleaseKeystore) {
+            release {
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+                enableV1Signing false
+                enableV2Signing true
+                enableV3Signing true
+            }
         }
     }
+
     defaultConfig {
-        applicationId "name.monwf.customiuizer"
-        minSdkVersion 35
-        //noinspection OldTargetApi,ExpiredTargetSdkVersion
-        targetSdkVersion 35
-        compileSdk 36
-        versionCode lastVersion
-        versionName lastVersionName
-        resConfigs 'ru-rRU', 'zh-rCN', 'ja-rJP', 'vi-rVN', 'cs-rCZ', 'pt-rBR', 'tr-rTR', 'es-rES'
-        ndk { abiFilters "arm64-v8a" }
-    }
-    buildTypes {
-        develop {
-            debuggable false
-            minifyEnabled true
-            shrinkResources true
-            crunchPngs false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        applicationId 'com.hidenoti.os4notihide'
+        minSdk 35
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+        resourceConfigurations += ['zh-rCN', 'zh', 'en']
+        ndk {
+            abiFilters 'arm64-v8a'
         }
+    }
+
+    buildTypes {
         release {
-            debuggable false
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
         debug {
-            debuggable true
             minifyEnabled false
             shrinkResources false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
-    packagingOptions {
+
+    packaging {
         resources {
             merges += 'META-INF/xposed/*'
-            excludes += ['META-INF/*.kotlin_module', 'META-INF/androidx.*.version', '**.kotlin_builtins', '**.kotlin_metadata']
+            excludes += [
+                'META-INF/*.kotlin_module',
+                'META-INF/androidx.*.version',
+                '**.kotlin_builtins',
+                '**.kotlin_metadata'
+            ]
         }
     }
-    applicationVariants.configureEach { variant ->
-        variant.outputs.configureEach {
-            if (variant.buildType.name == 'develop') {
-                setVersionCodeOverride(variant.versionCode + 1)
-                def finalVersionName = new Date().format('yy.MM.dd') + '-test'
-                setVersionNameOverride(finalVersionName)
-                setProperty("outputFileName", "Pengeek-" + finalVersionName + ".apk")
-            }
-            else {
-                setProperty("outputFileName", "Pengeek-" + lastVersionName + ".apk")
-            }
-        }
-    }
-//    gradle.projectsEvaluated {
-//        tasks.withType(JavaCompile) {
-//            options.compilerArgs << "-Xlint:unchecked" << "-Xlint:deprecation"
-//        }
-//    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+
     buildFeatures {
         buildConfig = true
     }
+
     dependenciesInfo {
-        // Disables dependency metadata when building APKs.
         includeInApk = false
-        // Disables dependency metadata when building Android App Bundles.
         includeInBundle = false
     }
 }
 
 dependencies {
-    //    implementation "ch.acra:acra-core:$acraVersion"
-//    noinspection DifferentStdlibGradleVersion
-    compileOnly files('lib/framework.jar')
-    compileOnly "io.github.libxposed:api:101.0.1"
-    implementation "io.github.libxposed:service:101.0.0"
-    implementation "org.apache.commons:commons-lang3:3.20.0"
-    implementation "androidx.preference:preference:1.2.1"
-    implementation 'androidx.palette:palette:1.0.0'
+    compileOnly 'io.github.libxposed:api:101.0.1'
+    implementation 'io.github.libxposed:service:101.0.0'
     implementation 'androidx.appcompat:appcompat:1.7.1'
-    implementation 'org.luckypray:dexkit:2.2.0'
-    implementation(platform("org.jetbrains.kotlin:kotlin-bom:2.2.10"))
-//    implementation "androidx.recyclerview:recyclerview:1.2.1"
-//    implementation 'com.google.android.flexbox:flexbox:3.0.0'
-//    implementation 'com.google.android.material:material:1.6.1'
+    implementation 'com.google.android.material:material:1.13.0'
 }

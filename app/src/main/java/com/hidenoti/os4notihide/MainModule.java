@@ -1,0 +1,85 @@
+package com.hidenoti.os4notihide;
+
+import android.content.SharedPreferences;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.hidenoti.os4notihide.hook.HookHelper;
+import com.hidenoti.os4notihide.hook.SettingsHook;
+import com.hidenoti.os4notihide.hook.SystemUiHook;
+
+import io.github.libxposed.api.XposedModule;
+import io.github.libxposed.api.XposedModuleInterface;
+
+public class MainModule extends XposedModule {
+
+    private static volatile boolean settingsHookEnabled = true;
+    private static volatile boolean systemUiHookEnabled = true;
+
+    private String processName;
+    @SuppressWarnings("FieldCanBeLocal")
+    private SharedPreferences remotePrefs;
+    @SuppressWarnings("FieldCanBeLocal")
+    private SharedPreferences.OnSharedPreferenceChangeListener prefListener;
+
+    public MainModule() {
+    }
+
+    public static boolean isSettingsHookEnabled() {
+        return settingsHookEnabled;
+    }
+
+    public static boolean isSystemUiHookEnabled() {
+        return systemUiHookEnabled;
+    }
+
+    @Override
+    public void onModuleLoaded(@NonNull XposedModuleInterface.ModuleLoadedParam param) {
+        processName = param.getProcessName();
+        HookHelper.init(this);
+    }
+
+    @Override
+    public void onPackageReady(@NonNull XposedModuleInterface.PackageReadyParam param) {
+        if (!param.isFirstPackage()) {
+            return;
+        }
+
+        String pkg = param.getPackageName();
+        if (Constants.PKG_SETTINGS.equals(pkg)) {
+            if (!Constants.PKG_SETTINGS.equals(processName)) {
+                return;
+            }
+            initRemotePreferences();
+            SettingsHook.hook(param);
+        } else if (Constants.PKG_SYSTEMUI.equals(pkg)) {
+            initRemotePreferences();
+            SystemUiHook.hook(param);
+        }
+    }
+
+    private void initRemotePreferences() {
+        try {
+            if (remotePrefs != null && prefListener != null) {
+                remotePrefs.unregisterOnSharedPreferenceChangeListener(prefListener);
+            }
+            remotePrefs = getRemotePreferences(Constants.PREFS_GROUP);
+            syncPreferences(remotePrefs);
+            prefListener = (sp, key) -> syncPreferences(sp);
+            remotePrefs.registerOnSharedPreferenceChangeListener(prefListener);
+        } catch (Throwable t) {
+            HookHelper.logError("Failed to initialize remote preferences, using defaults (enabled)", t);
+            settingsHookEnabled = true;
+            systemUiHookEnabled = true;
+        }
+    }
+
+    private static void syncPreferences(@Nullable SharedPreferences sp) {
+        if (sp == null) {
+            return;
+        }
+        settingsHookEnabled = sp.getBoolean(Constants.KEY_ENABLE_SETTINGS, true);
+        systemUiHookEnabled = sp.getBoolean(Constants.KEY_ENABLE_SYSTEMUI, true);
+    }
+}

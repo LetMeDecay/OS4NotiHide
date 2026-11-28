@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OS4通知隐藏</string>
+    <string name="module_description">Unlock notification channel importance settings on HyperOS 4 and hide low-importance status bar notification icons (Vector / libxposed API 101)</string>
+
+    <string name="status_active">Module Active</string>
+    <string name="status_framework_info">%1$s %2$s · libxposed API %3$d</string>
+    <string name="status_inactive">Xposed Service Not Active</string>
+    <string name="status_inactive_hint">Enable "OS4通知隐藏" in Vector (Xposed 2.0), then restart SystemUI or reboot.</string>
+    <string name="status_scope_default">Scope: Settings (com.android.settings), SystemUI (com.android.systemui)</string>
+    <string name="status_scope_format">Scope: Settings %1$s · SystemUI %2$s</string>
+    <string name="scope_ok">Ready</string>
+    <string name="scope_missing">Missing</string>
+
+    <string name="section_features">Features</string>
+    <string name="pref_settings_title">Show Notification Importance</string>
+    <string name="pref_settings_summary">Expose and persist the Importance preference in HyperOS notification channel settings</string>
+    <string name="pref_systemui_title">Hide Low-Importance Status Bar Icons</string>
+    <string name="pref_systemui_summary">Hide status bar icons for silent/minimal (IMPORTANCE_MIN) notifications (restart SystemUI to fully apply changes)</string>
+    <string name="pref_hide_icon_title">Hide Launcher Icon</string>
+    <string name="pref_hide_icon_summary">You can still open this screen from Vector Manager</string>
+
+    <string name="section_usage">How to Use</string>
+    <string name="usage_guide">1. Enable "OS4通知隐藏" in Vector Manager (static scope automatically targets Settings and SystemUI), then restart SystemUI or reboot.\n2. Open Settings → Notifications &amp; Status bar → App notifications → select an app → Notification channel.\n3. Change "Importance" to the lowest level to hide its status bar icon while keeping it accessible in the shade.</string>
+    <string name="btn_open_notif_settings">Open App Notification Settings</string>
+    <string name="open_settings_failed">Unable to open system notification settings</string>
+</resources>
