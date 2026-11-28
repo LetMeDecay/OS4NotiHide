@@ -92,7 +92,8 @@ public final class ReflectHelper {
         }
     }
 
-    public static Field findField(Class<?> clazz, String fieldName) {
+    @Nullable
+    public static Field findFieldIfExists(Class<?> clazz, String fieldName) {
         FieldKey key = new FieldKey(clazz, fieldName);
         return FIELD_CACHE.computeIfAbsent(key, k -> {
             Class<?> current = k.clazz;
@@ -106,7 +107,27 @@ public final class ReflectHelper {
                 }
             }
             return Optional.empty();
-        }).orElseThrow(() -> new NoSuchFieldError(clazz.getName() + "#" + fieldName));
+        }).orElse(null);
+    }
+
+    public static Field findField(Class<?> clazz, String fieldName) {
+        Field field = findFieldIfExists(clazz, fieldName);
+        if (field == null) {
+            throw new NoSuchFieldError(clazz.getName() + "#" + fieldName);
+        }
+        return field;
+    }
+
+    @Nullable
+    public static Object getObjectFieldIfExists(@Nullable Object obj, String fieldName) {
+        if (obj == null) return null;
+        Field f = findFieldIfExists(obj.getClass(), fieldName);
+        if (f == null) return null;
+        try {
+            return f.get(obj);
+        } catch (IllegalAccessException e) {
+            return null;
+        }
     }
 
     public static Object getObjectField(Object obj, String fieldName) {
@@ -125,12 +146,23 @@ public final class ReflectHelper {
         }
     }
 
+    @Nullable
+    public static Boolean getBooleanFieldIfExists(@Nullable Object obj, String fieldName) {
+        Object val = getObjectFieldIfExists(obj, fieldName);
+        return val instanceof Boolean b ? b : null;
+    }
+
     public static int getIntField(Object obj, String fieldName) {
         Object val = getObjectField(obj, fieldName);
         if (val instanceof Number number) {
             return number.intValue();
         }
         throw new IllegalArgumentException("Field " + fieldName + " is not numeric: " + val);
+    }
+
+    public static int getIntFieldOrDefault(@Nullable Object obj, String fieldName, int defaultValue) {
+        Object val = getObjectFieldIfExists(obj, fieldName);
+        return val instanceof Number number ? number.intValue() : defaultValue;
     }
 
     public static void setObjectField(Object obj, String fieldName, @Nullable Object value) {
@@ -141,11 +173,35 @@ public final class ReflectHelper {
         }
     }
 
+    public static boolean setObjectFieldIfExists(@Nullable Object obj, String fieldName, @Nullable Object value) {
+        if (obj == null) return false;
+        Field f = findFieldIfExists(obj.getClass(), fieldName);
+        if (f == null) return false;
+        try {
+            f.set(obj, value);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     public static Object getStaticObjectField(Class<?> clazz, String fieldName) {
         try {
             return findField(clazz, fieldName).get(null);
         } catch (IllegalAccessException e) {
             throw new IllegalAccessError(e.getMessage());
+        }
+    }
+
+    @Nullable
+    public static Object getStaticObjectFieldIfExists(@Nullable Class<?> clazz, String fieldName) {
+        if (clazz == null) return null;
+        Field f = findFieldIfExists(clazz, fieldName);
+        if (f == null) return null;
+        try {
+            return f.get(null);
+        } catch (Throwable t) {
+            return null;
         }
     }
 
@@ -170,7 +226,8 @@ public final class ReflectHelper {
         }).orElseThrow(() -> new NoSuchMethodError(clazz.getName() + "#" + methodName + Arrays.toString(parameterTypes)));
     }
 
-    public static Method findMethodBestMatch(Class<?> clazz, String methodName, Class<?>... argTypes) {
+    @Nullable
+    public static Method findMethodBestMatchIfExists(Class<?> clazz, String methodName, Class<?>... argTypes) {
         try {
             return findMethodExact(clazz, methodName, argTypes);
         } catch (NoSuchMethodError ignored) {
@@ -206,7 +263,15 @@ public final class ReflectHelper {
                 return Optional.of(bestMatch);
             }
             return Optional.empty();
-        }).orElseThrow(() -> new NoSuchMethodError(clazz.getName() + "#" + methodName + Arrays.toString(argTypes)));
+        }).orElse(null);
+    }
+
+    public static Method findMethodBestMatch(Class<?> clazz, String methodName, Class<?>... argTypes) {
+        Method m = findMethodBestMatchIfExists(clazz, methodName, argTypes);
+        if (m == null) {
+            throw new NoSuchMethodError(clazz.getName() + "#" + methodName + Arrays.toString(argTypes));
+        }
+        return m;
     }
 
     public static Object callMethod(Object obj, String methodName, Object... args) {
@@ -217,6 +282,19 @@ public final class ReflectHelper {
             throw new IllegalAccessError(e.getMessage());
         } catch (InvocationTargetException e) {
             throw new RuntimeException(e.getCause());
+        }
+    }
+
+    @Nullable
+    public static Object callMethodIfExists(@Nullable Object obj, String methodName, Object... args) {
+        if (obj == null) return null;
+        try {
+            Class<?>[] argTypes = getArgTypes(args);
+            Method m = findMethodBestMatchIfExists(obj.getClass(), methodName, argTypes);
+            if (m == null) return null;
+            return m.invoke(obj, args);
+        } catch (Throwable t) {
+            return null;
         }
     }
 

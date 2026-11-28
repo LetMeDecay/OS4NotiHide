@@ -16,12 +16,14 @@
     <string name="pref_settings_title">Show Notification Importance</string>
     <string name="pref_settings_summary">Expose and persist the Importance preference in HyperOS notification channel settings</string>
     <string name="pref_systemui_title">Hide Low-Importance Status Bar Icons</string>
-    <string name="pref_systemui_summary">Hide status bar icons for silent/minimal (IMPORTANCE_MIN) notifications (restart SystemUI to fully apply changes)</string>
+    <string name="pref_systemui_summary">Hide status bar icons when importance is set to Minimum (IMPORTANCE_MIN), including foreground service notifications</string>
+    <string name="pref_hide_low_title">Also Hide Low / Silent (Importance ≤ 2)</string>
+    <string name="pref_hide_low_summary">Hide status bar icons for IMPORTANCE_LOW (silent) notifications as well (applies live)</string>
     <string name="pref_hide_icon_title">Hide Launcher Icon</string>
     <string name="pref_hide_icon_summary">You can still open this screen from Vector Manager</string>
 
     <string name="section_usage">How to Use</string>
-    <string name="usage_guide">1. Enable "OS4通知隐藏" in Vector Manager (static scope automatically targets Settings and SystemUI), then restart SystemUI or reboot.\n2. Open Settings → Notifications &amp; Status bar → App notifications → select an app → Notification channel.\n3. Change "Importance" to the lowest level to hide its status bar icon while keeping it accessible in the shade.</string>
+    <string name="usage_guide">1. Enable "OS4通知隐藏" in Vector Manager, make sure BOTH Settings and SystemUI are checked in its scope, then restart SystemUI or reboot.\n2. Open Settings → Notifications &amp; Status bar → App notifications → select an app → Notification channel.\n3. Change "Importance" to the lowest level (or Medium/Low if the option above is enabled) to hide its status bar icon while keeping it visible in the shade.</string>
     <string name="btn_open_notif_settings">Open App Notification Settings</string>
     <string name="open_settings_failed">Unable to open system notification settings</string>
 </resources>

@@ -16,12 +16,14 @@
     <string name="pref_settings_title">开放「通知重要程度」设置</string>
     <string name="pref_settings_summary">在系统设置的应用通知类别页面显示并保存「重要程度」选项</string>
     <string name="pref_systemui_title">隐藏低重要程度通知图标</string>
-    <string name="pref_systemui_summary">将重要程度设为「低」（IMPORTANCE_MIN）时隐藏状态栏通知图标（修改需重启系统界面完全生效）</string>
+    <string name="pref_systemui_summary">将重要程度设为「低」（IMPORTANCE_MIN）时隐藏状态栏通知图标，兼容前台常驻服务通知</string>
+    <string name="pref_hide_low_title">同时隐藏「中」（静默）级别图标</string>
+    <string name="pref_hide_low_summary">开启后，重要程度 ≤ 2（IMPORTANCE_LOW / 中）的通知也会隐藏状态栏图标（实时生效）</string>
     <string name="pref_hide_icon_title">隐藏桌面图标</string>
     <string name="pref_hide_icon_summary">隐藏后仍可从 Vector 管理器进入此页面</string>
 
     <string name="section_usage">使用说明</string>
-    <string name="usage_guide">1. 在 Vector 管理器中启用「OS4通知隐藏」（模块已声明静态作用域：系统设置与系统界面），并重启系统界面或手机。\n2. 打开系统设置 → 通知与状态栏 → 应用通知 → 选择应用 → 通知类别。\n3. 点击对应类别中的「重要程度」，将其调整为最低级别，即可隐藏该通知在状态栏中的图标（下拉通知栏仍可正常查看）。</string>
+    <string name="usage_guide">1. 在 Vector 管理器中启用「OS4通知隐藏」，并确认同时勾选「系统设置」和「系统界面」两个作用域，然后重启系统界面或手机。\n2. 打开系统设置 → 通知与状态栏 → 应用通知 → 选择应用 → 通知类别。\n3. 将目标类别的「重要程度」调整为「低」（最低级别，或开启上方开关后调为「中」），即可隐藏该通知在状态栏中的图标（下拉通知栏仍可正常查看）。</string>
     <string name="btn_open_notif_settings">前往系统通知管理</string>
     <string name="open_settings_failed">无法打开系统通知设置</string>
 </resources>

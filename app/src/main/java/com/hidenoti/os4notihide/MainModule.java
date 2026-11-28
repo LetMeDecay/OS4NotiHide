@@ -16,11 +16,10 @@ public class MainModule extends XposedModule {
 
     private static volatile boolean settingsHookEnabled = true;
     private static volatile boolean systemUiHookEnabled = true;
+    private static volatile boolean hideLowImportanceToo = false;
 
     private String processName;
-    @SuppressWarnings("FieldCanBeLocal")
     private SharedPreferences remotePrefs;
-    @SuppressWarnings("FieldCanBeLocal")
     private SharedPreferences.OnSharedPreferenceChangeListener prefListener;
 
     public MainModule() {
@@ -34,6 +33,15 @@ public class MainModule extends XposedModule {
         return systemUiHookEnabled;
     }
 
+    /**
+     * Maximum notification importance level whose status bar icon should be hidden:
+     * 1 = IMPORTANCE_MIN (低)
+     * 2 = IMPORTANCE_LOW (中 / 静默) 及以下
+     */
+    public static int getMaxHiddenImportance() {
+        return hideLowImportanceToo ? 2 : 1;
+    }
+
     @Override
     public void onModuleLoaded(@NonNull XposedModuleInterface.ModuleLoadedParam param) {
         processName = param.getProcessName();
@@ -45,16 +53,16 @@ public class MainModule extends XposedModule {
         if (!param.isFirstPackage()) {
             return;
         }
+        HookHelper.init(this);
 
         String pkg = param.getPackageName();
         if (Constants.PKG_SETTINGS.equals(pkg)) {
-            if (!Constants.PKG_SETTINGS.equals(processName)) {
-                return;
-            }
             initRemotePreferences();
+            HookHelper.logInfo("Loaded in " + pkg + " (process=" + processName + ")");
             SettingsHook.hook(param);
         } else if (Constants.PKG_SYSTEMUI.equals(pkg)) {
             initRemotePreferences();
+            HookHelper.logInfo("Loaded in " + pkg + " (process=" + processName + ")");
             SystemUiHook.hook(param);
         }
     }
@@ -72,6 +80,7 @@ public class MainModule extends XposedModule {
             HookHelper.logError("Failed to initialize remote preferences, using defaults (enabled)", t);
             settingsHookEnabled = true;
             systemUiHookEnabled = true;
+            hideLowImportanceToo = false;
         }
     }
 
@@ -81,5 +90,6 @@ public class MainModule extends XposedModule {
         }
         settingsHookEnabled = sp.getBoolean(Constants.KEY_ENABLE_SETTINGS, true);
         systemUiHookEnabled = sp.getBoolean(Constants.KEY_ENABLE_SYSTEMUI, true);
+        hideLowImportanceToo = sp.getBoolean(Constants.KEY_HIDE_LOW_IMPORTANCE, false);
     }
 }

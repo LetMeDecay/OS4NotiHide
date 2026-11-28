@@ -49,6 +49,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView scopeText;
     private MaterialSwitch switchSettings;
     private MaterialSwitch switchSystemUi;
+    private MaterialSwitch switchHideLowToo;
     private MaterialSwitch switchHideIcon;
 
     @Override
@@ -75,13 +76,17 @@ public class MainActivity extends AppCompatActivity {
         scopeText = findViewById(R.id.tv_scope_detail);
         switchSettings = findViewById(R.id.switch_enable_settings);
         switchSystemUi = findViewById(R.id.switch_enable_systemui);
+        switchHideLowToo = findViewById(R.id.switch_hide_low_too);
         switchHideIcon = findViewById(R.id.switch_hide_launcher);
         MaterialButton btnOpenSettings = findViewById(R.id.btn_open_notif_settings);
 
         boolean enableSettings = localPrefs.getBoolean(Constants.KEY_ENABLE_SETTINGS, true);
         boolean enableSystemUi = localPrefs.getBoolean(Constants.KEY_ENABLE_SYSTEMUI, true);
+        boolean hideLowToo = localPrefs.getBoolean(Constants.KEY_HIDE_LOW_IMPORTANCE, false);
         switchSettings.setChecked(enableSettings);
         switchSystemUi.setChecked(enableSystemUi);
+        switchHideLowToo.setChecked(hideLowToo);
+        switchHideLowToo.setEnabled(enableSystemUi);
         switchHideIcon.setChecked(isLauncherIconHidden());
 
         switchSettings.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -90,7 +95,13 @@ public class MainActivity extends AppCompatActivity {
         });
 
         switchSystemUi.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            switchHideLowToo.setEnabled(isChecked);
             localPrefs.edit().putBoolean(Constants.KEY_ENABLE_SYSTEMUI, isChecked).apply();
+            syncToRemotePrefs();
+        });
+
+        switchHideLowToo.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            localPrefs.edit().putBoolean(Constants.KEY_HIDE_LOW_IMPORTANCE, isChecked).apply();
             syncToRemotePrefs();
         });
 
@@ -159,12 +170,16 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 boolean remoteSettings = remote.getBoolean(Constants.KEY_ENABLE_SETTINGS, true);
                 boolean remoteSystemUi = remote.getBoolean(Constants.KEY_ENABLE_SYSTEMUI, true);
+                boolean remoteHideLow = remote.getBoolean(Constants.KEY_HIDE_LOW_IMPORTANCE, false);
                 localPrefs.edit()
                         .putBoolean(Constants.KEY_ENABLE_SETTINGS, remoteSettings)
                         .putBoolean(Constants.KEY_ENABLE_SYSTEMUI, remoteSystemUi)
+                        .putBoolean(Constants.KEY_HIDE_LOW_IMPORTANCE, remoteHideLow)
                         .apply();
                 switchSettings.setChecked(remoteSettings);
                 switchSystemUi.setChecked(remoteSystemUi);
+                switchHideLowToo.setChecked(remoteHideLow);
+                switchHideLowToo.setEnabled(remoteSystemUi);
             }
         } catch (Throwable ignored) {
         }
@@ -180,6 +195,7 @@ public class MainActivity extends AppCompatActivity {
             remote.edit()
                     .putBoolean(Constants.KEY_ENABLE_SETTINGS, switchSettings.isChecked())
                     .putBoolean(Constants.KEY_ENABLE_SYSTEMUI, switchSystemUi.isChecked())
+                    .putBoolean(Constants.KEY_HIDE_LOW_IMPORTANCE, switchHideLowToo.isChecked())
                     .apply();
         } catch (Throwable ignored) {
         }

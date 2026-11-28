@@ -9,6 +9,7 @@ import com.hidenoti.os4notihide.Constants;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Member;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 
 import io.github.libxposed.api.XposedInterface;
 
@@ -28,6 +29,15 @@ public final class HookHelper {
             inst.log(Log.INFO, Constants.TAG, message);
         } else {
             Log.i(Constants.TAG, message);
+        }
+    }
+
+    public static void logWarn(String message) {
+        XposedInterface inst = module;
+        if (inst != null) {
+            inst.log(Log.WARN, Constants.TAG, message);
+        } else {
+            Log.w(Constants.TAG, message);
         }
     }
 
@@ -146,16 +156,42 @@ public final class HookHelper {
         };
     }
 
-    public static void findAndHookMethod(
+    public static boolean findAndHookMethod(
             String className,
             ClassLoader classLoader,
             String methodName,
+            Object... parameterTypesAndCallback
+    ) {
+        return findAndHookMethodInternal(className, classLoader, methodName, false, parameterTypesAndCallback);
+    }
+
+    public static boolean findAndHookMethodOptional(
+            String className,
+            ClassLoader classLoader,
+            String methodName,
+            Object... parameterTypesAndCallback
+    ) {
+        return findAndHookMethodInternal(className, classLoader, methodName, true, parameterTypesAndCallback);
+    }
+
+    private static boolean findAndHookMethodInternal(
+            String className,
+            ClassLoader classLoader,
+            String methodName,
+            boolean optional,
             Object... parameterTypesAndCallback
     ) {
         try {
             if (parameterTypesAndCallback.length == 0
                     || !(parameterTypesAndCallback[parameterTypesAndCallback.length - 1] instanceof MethodHook callback)) {
                 throw new IllegalArgumentException("Last argument must be MethodHook");
+            }
+            Class<?> targetClass = ReflectHelper.findClassIfExists(className, classLoader);
+            if (targetClass == null) {
+                if (!optional) {
+                    logWarn("Class not found: " + className);
+                }
+                return false;
             }
             int paramCount = parameterTypesAndCallback.length - 1;
             Class<?>[] paramTypes = new Class<?>[paramCount];
@@ -169,46 +205,83 @@ public final class HookHelper {
                     throw new IllegalArgumentException("Unsupported parameter type: " + type);
                 }
             }
-            Class<?> targetClass = ReflectHelper.findClass(className, classLoader);
             Method method = ReflectHelper.findMethodExact(targetClass, methodName, paramTypes);
             module.hook(method)
                     .setPriority(callback.priority)
                     .intercept(newHooker(callback));
+            return true;
         } catch (Throwable t) {
-            logError("Failed to hook " + className + "#" + methodName, t);
+            if (!optional) {
+                logError("Failed to hook " + className + "#" + methodName, t);
+            }
+            return false;
         }
     }
 
-    public static void hookAllMethods(
+    public static int hookAllMethods(
             String className,
             ClassLoader classLoader,
             String methodName,
             MethodHook callback
     ) {
+        return hookAllMethodsInternal(className, classLoader, methodName, false, callback);
+    }
+
+    public static int hookAllMethodsOptional(
+            String className,
+            ClassLoader classLoader,
+            String methodName,
+            MethodHook callback
+    ) {
+        return hookAllMethodsInternal(className, classLoader, methodName, true, callback);
+    }
+
+    private static int hookAllMethodsInternal(
+            String className,
+            ClassLoader classLoader,
+            String methodName,
+            boolean optional,
+            MethodHook callback
+    ) {
         try {
             Class<?> targetClass = ReflectHelper.findClassIfExists(className, classLoader);
             if (targetClass == null) {
-                logError("Class not found: " + className, null);
-                return;
+                if (!optional) {
+                    logWarn("Class not found: " + className);
+                }
+                return 0;
             }
             int count = 0;
             for (Method method : targetClass.getDeclaredMethods()) {
                 if (method.getName().equals(methodName)) {
-                    module.hook(method)
-                            .setPriority(callback.priority)
-                            .intercept(newHooker(callback));
-                    count++;
+                    if (Modifier.isAbstract(method.getModifiers())) {
+                        continue;
+                    }
+                    try {
+                        module.hook(method)
+                                .setPriority(callback.priority)
+                                .intercept(newHooker(callback));
+                        count++;
+                    } catch (Throwable t) {
+                        if (!optional) {
+                            logError("Failed to hook " + method, t);
+                        }
+                    }
                 }
             }
-            if (count == 0) {
-                logError("No method named " + methodName + " found in " + className, null);
+            if (count == 0 && !optional) {
+                logWarn("No method named " + methodName + " found in " + className);
             }
+            return count;
         } catch (Throwable t) {
-            logError("Failed to hook all " + className + "#" + methodName, t);
+            if (!optional) {
+                logError("Failed to hook all " + className + "#" + methodName, t);
+            }
+            return 0;
         }
     }
 
-    public static void hookAllConstructors(
+    public static int hookAllConstructorsOptional(
             String className,
             ClassLoader classLoader,
             MethodHook callback
@@ -216,21 +289,23 @@ public final class HookHelper {
         try {
             Class<?> targetClass = ReflectHelper.findClassIfExists(className, classLoader);
             if (targetClass == null) {
-                logError("Class not found: " + className, null);
-                return;
+                return 0;
             }
             int count = 0;
             for (Constructor<?> ctor : targetClass.getDeclaredConstructors()) {
-                module.hook(ctor)
-                        .setPriority(callback.priority)
-                        .intercept(newHooker(callback));
-                count++;
+                try {
+                    module.hook(ctor)
+                            .setPriority(callback.priority)
+                            .intercept(newHooker(callback));
+                    count++;
+                } catch (Throwable t) {
+                    logError("Failed to hook constructor " + ctor, t);
+                }
             }
-            if (count == 0) {
-                logError("No constructor found in " + className, null);
-            }
+            return count;
         } catch (Throwable t) {
             logError("Failed to hook constructors of " + className, t);
+            return 0;
         }
     }
 }
